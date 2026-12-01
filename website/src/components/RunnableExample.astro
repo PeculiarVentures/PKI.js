@@ -1,0 +1,382 @@
+---
+import { Code } from "@astrojs/starlight/components";
+
+interface Props {
+  /** Example path inside `src/content/docs/examples`, without `.example.ts`, e.g. `other/working-with-PKCS-12-files` */
+  file: string;
+}
+
+const sources = import.meta.glob<string>("../content/docs/examples/**/*.example.ts", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const key = `../content/docs/examples/${Astro.props.file}.example.ts`;
+const source = sources[key];
+if (source === undefined) {
+  throw new Error(`RunnableExample: no example at ${key}`);
+}
+---
+
+<runnable-example class="not-content" data-file={key}>
+  <Code code={source} lang="ts" />
+  <div class="inputs" hidden></div>
+  <div class="toolbar">
+    <button type="button">Run</button>
+    <span class="hint">Runs in your browser</span>
+  </div>
+  <div class="result" aria-live="polite" hidden>
+    <pre class="output"></pre>
+    <div class="downloads"></div>
+  </div>
+</runnable-example>
+
+<script>
+  // Types only: a static import would bundle io.ts into this script, which the examples then load with it.
+  import type { Download, FileInput, Input, TextInput } from "../content/docs/examples/io";
+
+  type ExampleConsole = Pick<Console, "log">;
+  type Example = { default: (console: ExampleConsole) => Promise<void>; inputs?: Record<string, Input> };
+
+  // Lazy: each example is bundled from the library source and loaded when its page opens.
+  const examples = import.meta.glob<Example>("../content/docs/examples/**/*.example.ts", { query: "?run" });
+
+  function format(value: unknown): string {
+    if (typeof value === "string") return value;
+    if (typeof value === "bigint") return `${value}n`;
+    if (value instanceof Error) return `${value.name}: ${value.message}`;
+    try {
+      return JSON.stringify(value, (_, item) => (typeof item === "bigint" ? `${item}n` : item)) ?? String(value);
+    } catch {
+      return String(value);
+    }
+  }
+
+  function formatSize(bytes: number): string {
+    return bytes < 1024 ? `${bytes} bytes` : `${(bytes / 1024).toFixed(1)} KB`;
+  }
+
+  function saveFile({ name, data }: Download) {
+    const url = URL.createObjectURL(new Blob([data]));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+
+  function element<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
+
+  function button(text: string, onclick: () => void, className = "secondary") {
+    return element("button", { type: "button", className, textContent: text, onclick });
+  }
+
+  // The inputs are the example module's own objects: the fields edit them in place.
+  function fileField(input: FileInput): HTMLElement {
+    const value = element("span", { className: "value" });
+    const useSample = button("Use the sample", () => setFile(input.sampleName, input.sample), "link");
+    const picker = element("input", { type: "file", hidden: true, accept: input.accept ?? "" });
+    const paste = element("textarea", {
+      rows: 8,
+      spellcheck: false,
+      hidden: true,
+      placeholder: "Paste text, such as a PEM certificate or an email",
+    });
+    const pasteToggle = button("Paste text", () => {
+      paste.hidden = !paste.hidden;
+      pasteToggle.textContent = paste.hidden ? "Paste text" : "Close";
+    });
+
+    const update = () => {
+      const isSample = input.value === input.sample;
+      value.replaceChildren(`${input.name} (${formatSize(input.value.byteLength)})`, ...(isSample ? [element("span", { className: "badge", textContent: "sample" })] : []));
+      useSample.hidden = isSample;
+    };
+    const setFile = (name: string, data: Uint8Array<ArrayBuffer>) => {
+      input.name = name;
+      input.value = data;
+      update();
+    };
+    const readFile = async (file: File | undefined) => {
+      if (file) setFile(file.name, new Uint8Array(await file.arrayBuffer()));
+    };
+
+    picker.addEventListener("change", () => {
+      void readFile(picker.files?.[0]);
+      picker.value = "";
+    });
+    paste.addEventListener("input", () => setFile("pasted text", new TextEncoder().encode(paste.value)));
+
+    const field = element(
+      "div",
+      { className: "field" },
+      element("div", { className: "field-header" }, element("span", { className: "label", textContent: input.label }), value),
+      element("div", { className: "actions" }, button("Choose file…", () => picker.click()), pasteToggle, useSample, element("span", { className: "hint", textContent: "or drop a file here" }), picker),
+      paste,
+    );
+    field.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      field.classList.add("dragging");
+    });
+    field.addEventListener("dragleave", () => field.classList.remove("dragging"));
+    field.addEventListener("drop", (event) => {
+      event.preventDefault();
+      field.classList.remove("dragging");
+      void readFile(event.dataTransfer?.files[0]);
+    });
+    update();
+    return field;
+  }
+
+  function textField(input: TextInput): HTMLElement {
+    const textarea = element("textarea", { spellcheck: false, value: input.value, rows: Math.min(8, input.value.split("\n").length + 1) });
+    const useSample = button(
+      "Use the sample",
+      () => {
+        textarea.value = input.value = input.sample;
+        useSample.hidden = true;
+      },
+      "link",
+    );
+    useSample.hidden = true;
+    textarea.addEventListener("input", () => {
+      input.value = textarea.value;
+      useSample.hidden = input.value === input.sample;
+    });
+    return element(
+      "div",
+      { className: "field" },
+      element("div", { className: "field-header" }, element("span", { className: "label", textContent: input.label }), useSample),
+      textarea,
+    );
+  }
+
+  class RunnableExample extends HTMLElement {
+    connectedCallback() {
+      const inputs = this.querySelector<HTMLDivElement>(".inputs")!;
+      const run = this.querySelector<HTMLButtonElement>(".toolbar button")!;
+      const hint = this.querySelector<HTMLSpanElement>(".toolbar .hint")!;
+      const result = this.querySelector<HTMLDivElement>(".result")!;
+      const output = this.querySelector<HTMLPreElement>(".output")!;
+      const downloads = this.querySelector<HTMLDivElement>(".downloads")!;
+      const load = examples[this.dataset.file!];
+
+      load().then(
+        (example) => {
+          const fields = Object.values(example.inputs ?? {}).map((input) => (input.type === "file" ? fileField(input) : textField(input)));
+          if (fields.length === 0) return;
+          inputs.replaceChildren(...fields);
+          inputs.hidden = false;
+          hint.textContent = "Runs in your browser: your files are not uploaded anywhere";
+        },
+        () => {}, // The Run button reports loading errors
+      );
+
+      run.addEventListener("click", async () => {
+        run.disabled = true;
+        run.textContent = "Running…";
+        const lines: HTMLDivElement[] = [];
+        const saved: Download[] = [];
+        const line = (text: string, className = "") => lines.push(element("div", { textContent: text, className }));
+
+        const { captureDownloads } = await import("../content/docs/examples/io");
+        const restore = captureDownloads((item) => saved.push(item));
+        try {
+          const example = await load();
+          await example.default({ log: (...args: unknown[]) => line(args.map(format).join(" ")) });
+        } catch (error) {
+          line(format(error), "error");
+        } finally {
+          restore();
+        }
+
+        if (lines.length === 0) line("No output", "empty");
+        output.replaceChildren(...lines);
+        downloads.replaceChildren(...saved.map((item) => button(`⬇ ${item.name} (${formatSize(item.data.byteLength)})`, () => saveFile(item))));
+        result.hidden = false;
+        run.disabled = false;
+        run.textContent = "Run again";
+      });
+    }
+  }
+
+  customElements.define("runnable-example", RunnableExample);
+</script>
+
+<style is:global>
+  runnable-example {
+    display: block;
+  }
+
+  runnable-example .expressive-code figure {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+
+  /* not-content: Starlight's spacing between content blocks would pull the example apart. */
+  runnable-example .inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-5);
+    border-top: 0;
+  }
+
+  runnable-example .inputs[hidden] {
+    display: none;
+  }
+
+  runnable-example .field {
+    padding: 0.5rem 0.625rem;
+    border: 1px dashed var(--sl-color-gray-4);
+    border-radius: 0.25rem;
+  }
+
+  runnable-example .field.dragging {
+    border-color: var(--sl-color-accent);
+    background: var(--sl-color-accent-low);
+  }
+
+  runnable-example .field-header,
+  runnable-example .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+  }
+
+  runnable-example .field-header {
+    justify-content: space-between;
+  }
+
+  runnable-example .actions {
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.375rem;
+  }
+
+  runnable-example .label {
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+  }
+
+  runnable-example .value {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+    word-break: break-all;
+  }
+
+  runnable-example .badge {
+    margin-inline-start: 0.375rem;
+    padding: 0 0.375rem;
+    border-radius: 0.5rem;
+    background: var(--sl-color-gray-5);
+    color: var(--sl-color-gray-2);
+  }
+
+  runnable-example textarea {
+    display: block;
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-xs);
+    resize: vertical;
+  }
+
+  runnable-example textarea[hidden] {
+    display: none;
+  }
+
+  runnable-example .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-5);
+    border-top: 0;
+    border-radius: 0 0 0.25rem 0.25rem;
+  }
+
+  runnable-example button {
+    padding: 0.25rem 0.75rem;
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: var(--sl-color-text-invert);
+    background: var(--sl-color-accent);
+    border: 0;
+    border-radius: 0.25rem;
+    cursor: pointer;
+  }
+
+  runnable-example button.secondary {
+    color: var(--sl-color-text);
+    background: var(--sl-color-gray-5);
+  }
+
+  runnable-example button.link {
+    padding: 0;
+    color: var(--sl-color-text-accent);
+    background: none;
+  }
+
+  runnable-example button[hidden] {
+    display: none;
+  }
+
+  runnable-example button:disabled {
+    opacity: 0.6;
+    cursor: progress;
+  }
+
+  runnable-example .hint {
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-xs);
+  }
+
+  runnable-example .result {
+    margin-top: 0.75rem;
+  }
+
+  runnable-example .output {
+    padding: 0.75rem 1rem;
+    background: var(--sl-color-gray-6);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+    font-family: var(--__sl-font-mono);
+    font-size: var(--sl-text-sm);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+
+  runnable-example .output .error {
+    color: var(--sl-color-red);
+  }
+
+  runnable-example .output .empty {
+    color: var(--sl-color-gray-3);
+    font-style: italic;
+  }
+
+  runnable-example .downloads {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  runnable-example .downloads:not(:empty) {
+    margin-top: 0.5rem;
+  }
+</style>

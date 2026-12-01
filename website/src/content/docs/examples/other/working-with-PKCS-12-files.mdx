@@ -1,0 +1,13 @@
+---
+title: "Working with PKCS#12 files"
+sidebar:
+  order: 1
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Store a private key and its certificate in a password-protected PKCS#12 (PFX) file, the way OpenSSL does, then parse it: check its integrity, decrypt its contents, and import the key.
+
+<RunnableExample file="other/working-with-PKCS-12-files" />
+
+**API:** [`PFX`](/docs/api/classes/pfx/), [`AuthenticatedSafe`](/docs/api/classes/authenticatedsafe/), [`SafeContents`](/docs/api/classes/safecontents/), [`SafeBag`](/docs/api/classes/safebag/), [`PKCS8ShroudedKeyBag`](/docs/api/classes/pkcs8shroudedkeybag/), [`CertBag`](/docs/api/classes/certbag/)

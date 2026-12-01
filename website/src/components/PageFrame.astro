@@ -1,0 +1,54 @@
+---
+// Starlight's page frame plus a full-width site footer below everything, sidebar included.
+import Default from "@astrojs/starlight/components/PageFrame.astro";
+import SocialIcons from "@astrojs/starlight/components/SocialIcons.astro";
+---
+
+<Default>
+  <slot name="header" slot="header" />
+  <slot name="sidebar" slot="sidebar" />
+  <slot />
+</Default>
+<footer class="site-footer">
+  <p>© 2026 Peculiar Ventures, Inc. All rights reserved.</p>
+  <div class="social"><SocialIcons /></div>
+</footer>
+
+<style>
+  .site-footer {
+    /* Same layer as the fixed sidebar but later in the page, so it covers the sidebar's bottom; the
+       mobile menu is a popover in the top layer and stays above it. */
+    position: relative;
+    z-index: var(--sl-z-index-menu);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1.5rem var(--sl-nav-pad-x);
+    border-top: 1px solid var(--sl-color-hairline-shade);
+    background-color: var(--sl-color-bg-nav);
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    text-align: center;
+  }
+
+  .site-footer > * {
+    margin: 0;
+  }
+
+  .social {
+    display: flex;
+  }
+
+  /* Short pages: the frame fills the screen minus the footer, instead of pushing the footer below the fold. */
+  :global(body) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  :global(.page) {
+    flex: 1;
+    min-height: auto;
+  }
+</style>

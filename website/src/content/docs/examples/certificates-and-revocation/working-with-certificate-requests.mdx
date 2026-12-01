@@ -1,0 +1,13 @@
+---
+title: "Working with certificate requests"
+sidebar:
+  order: 2
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Create a PKCS#10 certificate signing request (CSR) that asks for subject alternative names, then parse it as a certificate authority would: check its signature, which proves the requester holds the private key, and read the requested subject, key, and extensions.
+
+<RunnableExample file="certificates-and-revocation/working-with-certificate-requests" />
+
+**API:** [`CertificationRequest`](/docs/api/classes/certificationrequest/), [`Extensions`](/docs/api/classes/extensions/), [`Attribute`](/docs/api/classes/attribute/), [`GeneralNames`](/docs/api/classes/generalnames/)

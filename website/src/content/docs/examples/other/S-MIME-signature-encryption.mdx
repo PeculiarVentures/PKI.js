@@ -1,0 +1,13 @@
+---
+title: "S/MIME encryption"
+sidebar:
+  order: 3
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Encrypt an email for a recipient's certificate: wrap the message in a MIME entity, encrypt it as CMS EnvelopedData, and put it in an `application/pkcs7-mime` message. Then decrypt it as the recipient. Edit the message below, run the example, and download the encrypted `.eml` file.
+
+<RunnableExample file="other/S-MIME-signature-encryption" />
+
+**API:** [`EnvelopedData`](/docs/api/classes/envelopeddata/), [`ContentInfo`](/docs/api/classes/contentinfo/)

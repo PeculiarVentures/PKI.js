@@ -1,0 +1,47 @@
+---
+title: "Examples"
+sidebar:
+  label: Overview
+---
+
+import { Code } from "@astrojs/starlight/components";
+import helpers from "./helpers.ts?raw";
+
+Every example is a complete script. Press **Run** to execute it in your browser with the current version of PKIjs, or copy it into your project.
+
+Some examples take input: they run on sample data until you choose, drop, or paste your own files above the **Run** button. Results such as certificates and signed files can be downloaded after a run. Everything runs in your browser, and nothing is uploaded.
+
+## Certificates and revocation
+
+- [Create and validate a certificate](/examples/certificates-and-revocation/create-and-validate-certificate/): a root CA and an end-entity certificate, parsing, and chain validation.
+- [Working with certificate requests](/examples/certificates-and-revocation/working-with-certificate-requests/): create a PKCS#10 CSR and check it as a CA.
+- [Creating and parsing CRLs](/examples/certificates-and-revocation/creating-and-parsing-crls/): revoke a certificate and check revocation.
+- [Working with OCSP requests](/examples/certificates-and-revocation/working-with-ocsp-requests/): ask for a certificate's status.
+- [Working with OCSP responses](/examples/certificates-and-revocation/working-with-ocsp-responses/): answer with a signed status and verify it.
+
+## Signing and encryption with CMS
+
+- [Working with CMS signing](/examples/signing-and-encryption-with-cms/working-with-cms-signing/): sign data and verify the signature and its certificate chain.
+- [Working with CMS certificate-based encryption](/examples/signing-and-encryption-with-cms/working-with-cms-certificate-based-encryption/): encrypt for RSA and elliptic-curve certificates.
+- [Working with CMS password-based encryption](/examples/signing-and-encryption-with-cms/working-with-cms-password-based-encryption/): encrypt and decrypt with a password.
+- [Working with PKCS#7 certificate bags (P7B)](/examples/signing-and-encryption-with-cms/working-with-pkcs-7-certificate-bags-p7b/): bundle and list a certificate chain.
+
+## Timestamping
+
+- [Creating a timestamp request](/examples/timestamping/creating-a-timestamp-request/): ask a time-stamping authority for a timestamp.
+- [Creating a timestamp response](/examples/timestamping/creating-a-timestamp-response/): issue a timestamp and verify it.
+
+## Other
+
+- [Working with PKCS#12 files](/examples/other/working-with-pkcs-12-files/): store a key and its certificate in a password-protected file.
+- [S/MIME signature verification](/examples/other/s-mime-signature-verification/): verify a signed email, yours or the sample.
+- [S/MIME encryption](/examples/other/s-mime-signature-encryption/): encrypt an email for a recipient's certificate.
+- [How to verify a signature in a PDF file](/examples/other/how-to-verify-a-signature-in-a-pdf-file/): verify a signed PDF, yours or the sample.
+
+## The `createIdentity` helper
+
+Most examples need certificates to work with. Instead of repeating the code of [Create and validate a certificate](/examples/certificates-and-revocation/create-and-validate-certificate/) in each of them, they import `createIdentity` from this file, which creates a key pair and a certificate, signed by an issuer or self-signed:
+
+<Code code={helpers} lang="ts" title="helpers.ts" />
+
+The examples also import `file`, `text`, and `download` from `io.ts`, which connect them to the controls on this website. When you copy an example, replace its `inputs` with your own data, and `download()` with saving or sending the result.

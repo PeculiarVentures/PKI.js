@@ -1,0 +1,29 @@
+---
+// Shows the sidebar topics as header links, next to the default social icons.
+import Default from "@astrojs/starlight/components/SocialIcons.astro";
+
+const topics = Astro.locals.starlightSidebarTopics?.topics ?? [];
+---
+
+<nav aria-label="Sections">
+  {topics.map((topic) => <a href={topic.link} aria-current={topic.isCurrent ? "page" : undefined}>{topic.label}</a>)}
+</nav>
+<Default />
+
+<style>
+  nav {
+    display: flex;
+    gap: 1rem;
+  }
+
+  a {
+    color: var(--sl-color-gray-2);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  a:hover,
+  a[aria-current="page"] {
+    color: var(--sl-color-accent-high);
+  }
+</style>

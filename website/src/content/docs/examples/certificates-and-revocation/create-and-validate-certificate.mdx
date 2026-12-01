@@ -1,0 +1,13 @@
+---
+title: "Create and validate a certificate"
+sidebar:
+  order: 1
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Create a root CA and an end-entity certificate signed by it, encode the certificate to DER, parse it back, check its signature, and validate the chain up to the trusted root.
+
+<RunnableExample file="certificates-and-revocation/create-and-validate-certificate" />
+
+**API:** [`Certificate`](/docs/api/classes/certificate/), [`CertificateChainValidationEngine`](/docs/api/classes/certificatechainvalidationengine/), [`Extension`](/docs/api/classes/extension/), [`BasicConstraints`](/docs/api/classes/basicconstraints/), [`AltName`](/docs/api/classes/altname/)

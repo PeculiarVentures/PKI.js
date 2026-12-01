@@ -1,0 +1,18 @@
+---
+// Starlight's logo link plus the library version from the root package.json.
+import Default from "@astrojs/starlight/components/SiteTitle.astro";
+import packageJSON from "../../../package.json";
+---
+
+<Default />
+<span class="version">v{packageJSON.version}</span>
+
+<style>
+  .version {
+    align-self: center;
+    margin-inline-start: 0.75rem;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    white-space: nowrap;
+  }
+</style>

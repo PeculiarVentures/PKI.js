@@ -1,0 +1,13 @@
+---
+title: "Working with CMS certificate-based encryption"
+sidebar:
+  order: 2
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Encrypt a message as CMS EnvelopedData for two recipients, one with an RSA certificate (RSA-OAEP) and one with an elliptic-curve certificate (ECDH), and decrypt it with each recipient's private key.
+
+<RunnableExample file="signing-and-encryption-with-CMS/working-with-CMS-certificate-based-encryption" />
+
+**API:** [`EnvelopedData`](/docs/api/classes/envelopeddata/), [`ContentInfo`](/docs/api/classes/contentinfo/)
