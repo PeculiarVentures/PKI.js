@@ -1,0 +1,39 @@
+---
+title: PKIjs — X.509, CMS, and other PKI formats for JavaScript
+template: splash
+hero:
+  title: X.509, CMS, and other PKI formats for JavaScript
+  tagline: Create, parse, sign, and verify certificates, CRLs, OCSP messages, CMS messages, timestamps, and PKCS#12 files in browsers and Node.js. PKIjs is written in TypeScript, relies on the Web Crypto API for all cryptography, and is built on <a href="https://asn1js.org">asn1js</a>.
+  actions:
+    - text: Get started
+      link: /docs/installation/
+      icon: right-arrow
+    - text: Examples
+      link: /examples/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Features
+
+<CardGrid>
+  <Card title="Certificates and requests">
+    Create, parse, sign, and verify X.509 certificates ([RFC 5280](https://datatracker.ietf.org/doc/html/rfc5280)) and PKCS#10 certificate requests ([RFC 2986](https://datatracker.ietf.org/doc/html/rfc2986)), with typed classes for the standard extensions.
+  </Card>
+  <Card title="Chain validation and revocation">
+    Build and validate certificate chains against your trusted roots, checking revocation with CRLs ([RFC 5280](https://datatracker.ietf.org/doc/html/rfc5280)) and OCSP responses ([RFC 6960](https://datatracker.ietf.org/doc/html/rfc6960)), which PKIjs can also create and parse.
+  </Card>
+  <Card title="Signing with CMS">
+    Sign and verify data with Cryptographic Message Syntax ([RFC 5652](https://datatracker.ietf.org/doc/html/rfc5652)), with attached or detached content and signed attributes. CMS is the basis of S/MIME, signed PDFs, and code signing.
+  </Card>
+  <Card title="Encryption with CMS">
+    Encrypt and decrypt CMS enveloped data for certificate holders (RSA-OAEP or ECDH), with a shared key, or with a password, using AES-CBC or AES-GCM.
+  </Card>
+  <Card title="Timestamping">
+    Create and verify Time-Stamp Protocol ([RFC 3161](https://datatracker.ietf.org/doc/html/rfc3161)) requests and responses, which prove that data existed before a given time and keep signatures verifiable long after certificates expire.
+  </Card>
+  <Card title="PKCS#12 and private keys">
+    Create and parse PKCS#12 (PFX) files ([RFC 7292](https://datatracker.ietf.org/doc/html/rfc7292)) protected with passwords or certificates, and PKCS#8 private keys ([RFC 5208](https://datatracker.ietf.org/doc/html/rfc5208)).
+  </Card>
+</CardGrid>

@@ -1,13 +1,9 @@
 {
-  // This file is not used in compilation. It is here just for a nice editor experience.
-  "extends": "@docusaurus/tsconfig",
+  "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
-    // TypeScript 6 deprecates baseUrl; paths resolve relative to this file instead.
-    "baseUrl": null,
-    "paths": {
-      "@site/*": ["./*"]
-    }
+    "paths": { "~/*": ["./src/*"] }
   },
-  // The examples are snippets shown with raw-loader; they use placeholder variables.
-  "exclude": ["node_modules", "build", "docs/examples"]
+  "include": [".astro/types.d.ts", "**/*"],
+  // The examples have their own tsconfig that checks them against the library source.
+  "exclude": ["dist", "src/content/docs/examples"]
 }

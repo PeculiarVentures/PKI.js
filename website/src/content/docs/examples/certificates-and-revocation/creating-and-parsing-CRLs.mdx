@@ -1,0 +1,13 @@
+---
+title: "Creating and parsing CRLs"
+sidebar:
+  order: 3
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Create a certificate revocation list (CRL) that revokes a certificate, parse it, check the CA's signature, look up certificates in it, and see chain validation reject the revoked certificate.
+
+<RunnableExample file="certificates-and-revocation/creating-and-parsing-CRLs" />
+
+**API:** [`CertificateRevocationList`](/docs/api/classes/certificaterevocationlist/), [`RevokedCertificate`](/docs/api/classes/revokedcertificate/), [`CertificateChainValidationEngine`](/docs/api/classes/certificatechainvalidationengine/)

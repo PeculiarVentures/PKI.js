@@ -1,0 +1,15 @@
+---
+title: "S/MIME signature verification"
+sidebar:
+  order: 2
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Verify a signed email: split the multipart/signed message into the signed part and its detached CMS signature, check the signature, and check that the signer's certificate chains up to a root you trust.
+
+The sample is a message signed by a sample CA. To check your own, save a signed email as an `.eml` file (most mail clients can) and choose it below, with the root certificate of its signer. Everything runs in your browser: the files are not uploaded anywhere.
+
+<RunnableExample file="other/S-MIME-signature-verification" />
+
+**API:** [`SignedData`](/docs/api/classes/signeddata/), [`ContentInfo`](/docs/api/classes/contentinfo/), [`CertificateChainValidationEngine`](/docs/api/classes/certificatechainvalidationengine/)

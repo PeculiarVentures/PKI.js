@@ -1,0 +1,13 @@
+---
+title: "Creating a timestamp response"
+sidebar:
+  order: 2
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Issue a timestamp as a time-stamping authority, then verify it as the client: check the token's signature, that it covers the client's data, and that it answers the client's request.
+
+<RunnableExample file="timestamping/creating-a-timestamp-response" />
+
+**API:** [`TimeStampResp`](/docs/api/classes/timestampresp/), [`TSTInfo`](/docs/api/classes/tstinfo/), [`SignedData`](/docs/api/classes/signeddata/), [`MessageImprint`](/docs/api/classes/messageimprint/)

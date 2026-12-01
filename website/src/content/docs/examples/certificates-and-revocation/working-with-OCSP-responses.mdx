@@ -1,0 +1,13 @@
+---
+title: "Working with OCSP responses"
+sidebar:
+  order: 5
+---
+
+import RunnableExample from "~/components/RunnableExample.astro";
+
+Create and sign an OCSP response that reports a certificate as good, then parse it as a client would: check the responder's signature and read the certificate's status.
+
+<RunnableExample file="certificates-and-revocation/working-with-OCSP-responses" />
+
+**API:** [`OCSPResponse`](/docs/api/classes/ocspresponse/), [`BasicOCSPResponse`](/docs/api/classes/basicocspresponse/), [`SingleResponse`](/docs/api/classes/singleresponse/), [`CertID`](/docs/api/classes/certid/)

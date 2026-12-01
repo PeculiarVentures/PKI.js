@@ -37,16 +37,20 @@ jobs:
           npm ci --ignore-scripts --prefix website
 
       - name: Typecheck examples
-        run: npx tsc --noEmit -p website/docs/examples
+        run: npx tsc --noEmit -p website/src/content/docs/examples
 
       # Each example checks its own results and throws when one is wrong.
       - name: Run examples
-        run: npx vitest run --config website/docs/examples/vitest.config.mts
+        run: npx vitest run --config website/src/content/docs/examples/vitest.config.mts
 
       - name: Build website
         run: npm run build --prefix website
 
-      # After the build, which generates the API sidebar that sidebars.ts imports.
+      # Runs the bundled examples, so a bundler change that breaks them fails here, not on the site.
+      - name: Run bundled examples
+        run: npm run check:examples --prefix website
+
+      # After the build, which generates the content types that astro check reads.
       - name: Typecheck website
         run: npm run typecheck --prefix website
 
@@ -55,8 +59,8 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: website
-          path: website/build
-          # Keeps static/.nojekyll.
+          path: website/dist
+          # Keeps public/.nojekyll.
           include-hidden-files: true
 
   # Only this job can write to the repository, and it runs no project code.
