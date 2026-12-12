@@ -139,7 +139,8 @@ export class Attribute extends PkiObject implements IAttribute {
 
     // Get internal properties from parsed schema
     this.type = asn1.result.type.valueBlock.toString();
-    this.values = asn1.result.values;
+    // An empty SET matches no Repeated item, so the result has no "values" key
+    this.values = asn1.result.values ?? [];
   }
 
   public toSchema(): asn1js.Sequence {
