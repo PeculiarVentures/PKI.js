@@ -312,14 +312,39 @@ function getRDNs(name: RelativeDistinguishedNames): AttributeTypeAndValue[][] {
 }
 
 /**
- * Checks whether a name starts with the given RDNs (RFC 5280, 7.1). Two RDNs match if they have
- * the same number of attributes and each attribute of one matches an attribute of the other, in any order.
+ * Checks whether two RDNs have the same attributes, in any order. Each attribute of one RDN
+ * is matched with a different attribute of the other, so a repeated attribute must be repeated in both.
+ * @param a First RDN
+ * @param b Second RDN
+ * @returns
+ */
+function isSameRDN(a: AttributeTypeAndValue[], b: AttributeTypeAndValue[]): boolean {
+  if (a.length !== b.length) {
+    return false;
+  }
+
+  const rest = b.slice();
+
+  return a.every((item) => {
+    const index = rest.findIndex((attribute) => attribute.isEqual(item));
+    if (index === -1) {
+      return false;
+    }
+    rest.splice(index, 1);
+
+    return true;
+  });
+}
+
+/**
+ * Checks whether a name starts with the given RDNs (RFC 5280, 7.1). RDNs match in order,
+ * and the attributes of one RDN match in any order.
  * @param name RDNs of the name
  * @param start RDNs that the name must start with
  * @returns
  */
 function startsWithRDNs(name: AttributeTypeAndValue[][], start: AttributeTypeAndValue[][]): boolean {
-  return start.length <= name.length && start.every((rdn, i) => rdn.length === name[i].length && rdn.every((item) => name[i].some((attribute) => attribute.isEqual(item))));
+  return start.length <= name.length && start.every((rdn, i) => isSameRDN(rdn, name[i]));
 }
 
 /**

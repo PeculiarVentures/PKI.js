@@ -175,6 +175,7 @@ describe("CertificateChainValidationEngine name constraints", () => {
       ["an RDN with more attributes", [[o("Org")]], [[o("Org"), ou("Unit")]], false],
       ["two RDNs against one multi-valued RDN", [[o("Org")], [ou("Unit")]], [[o("Org"), ou("Unit")]], false],
       ["a multi-valued RDN against two RDNs", [[o("Org"), ou("Unit")]], [[o("Org")], [ou("Unit")]], false],
+      ["an RDN that repeats an attribute", [[o("Org"), o("Org")]], [[o("Org"), ou("Unit")]], false],
     ] as [string, RDN[], RDN[], boolean][]) {
       it(`${inSubtree ? "matches" : "does not match"} ${title} (permitted subject)`, async () => {
         const result = await verify([undefined, { permitted: [directory(...constraint)] }], [], name(...names));
@@ -194,9 +195,7 @@ describe("CertificateChainValidationEngine name constraints", () => {
    * Root -> CA 1 -> CA 2 -> end entity. CA 2 has the issuer O=Org, OU=Unit and the subject O=Org+OU=Unit,
    * which have the same attributes in other RDNs
    */
-  async function verifyDifferentRDNs(constraints: Constraints, altNames: pkijs.GeneralName[]) {
-    const ca1Name = name([o("Org")], [ou("Unit")]);
-    const ca2Name = name([o("Org"), ou("Unit")]);
+  async function verifyDifferentRDNs(constraints: Constraints, altNames: pkijs.GeneralName[], ca1Name = name([o("Org")], [ou("Unit")]), ca2Name = name([o("Org"), ou("Unit")])) {
     const root = await createCertificate(name("Root"), name("Root"), 0, 0, true);
     const ca1 = await createCertificate(ca1Name, name("Root"), 1, 0, true, [nameConstraints(constraints)]);
     const ca2 = await createCertificate(ca2Name, ca1Name, 2, 1, true, [subjectAltName(altNames)]);
@@ -208,6 +207,12 @@ describe("CertificateChainValidationEngine name constraints", () => {
   describe("certificate whose issuer and subject differ only in the RDNs", () => {
     it("is not self-issued, so its names are checked", async () => {
       const result = await verifyDifferentRDNs({ permitted: [dns("good.example")] }, [dns("bad.example")]);
+      assert.isFalse(result.result);
+      assert.equal(result.resultCode, 41);
+    });
+
+    it("is not self-issued when its issuer RDN repeats an attribute", async () => {
+      const result = await verifyDifferentRDNs({ permitted: [dns("good.example")] }, [dns("bad.example")], name([o("Org"), o("Org")]), name([o("Org"), ou("Unit")]));
       assert.isFalse(result.result);
       assert.equal(result.resultCode, 41);
     });
