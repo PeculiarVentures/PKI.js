@@ -10,9 +10,9 @@
     "check:examples": "node scripts/check-examples.mjs"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.43.2",
-    "astro": "^7.4.13",
-    "starlight-links-validator": "^0.27.1",
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.1",
+    "starlight-links-validator": "^0.27.2",
     "starlight-sidebar-topics": "^0.9.0",
     "starlight-typedoc": "^0.23.3",
     "typedoc": "^0.28.20",
