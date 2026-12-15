@@ -1,6 +1,7 @@
 import * as asn1js from "asn1js";
 import { bytes } from "@peculiar/utils";
 import { AltName } from "./AltName";
+import { AttributeTypeAndValue } from "./AttributeTypeAndValue";
 import { AuthorityKeyIdentifier } from "./AuthorityKeyIdentifier";
 import { BasicConstraints } from "./BasicConstraints";
 import type { BasicOCSPResponse } from "./BasicOCSPResponse";
@@ -282,6 +283,58 @@ function getSubtrees(nameConstraints: NameConstraints): GeneralSubtree[] {
 }
 
 /**
+ * Groups name constraints by the form of their names, without the forms that are not checked
+ * @param subtrees Name constraints
+ * @returns
+ */
+function groupByNameForm(subtrees: GeneralSubtree[]): Map<number, GeneralSubtree[]> {
+  const groups = new Map<number, GeneralSubtree[]>();
+  for (const subtree of subtrees) {
+    const { type } = subtree.base;
+    if (PROCESSED_NAME_FORMS.has(type)) {
+      const group = groups.get(type) || [];
+      group.push(subtree);
+      groups.set(type, group);
+    }
+  }
+
+  return groups;
+}
+
+/**
+ * Returns the RDNs of a name in their order, each with its attributes. `typesAndValues` puts the
+ * attributes of all RDNs in one list, so the RDNs are read from the encoded name.
+ * @param name Name
+ * @returns
+ */
+function getRDNs(name: RelativeDistinguishedNames): AttributeTypeAndValue[][] {
+  return name.toSchema().valueBlock.value.map((rdn) => (rdn as asn1js.Set).valueBlock.value.map((schema) => new AttributeTypeAndValue({ schema })));
+}
+
+/**
+ * Checks whether a name starts with the given RDNs (RFC 5280, 7.1). Two RDNs match if they have
+ * the same number of attributes and each attribute of one matches an attribute of the other, in any order.
+ * @param name RDNs of the name
+ * @param start RDNs that the name must start with
+ * @returns
+ */
+function startsWithRDNs(name: AttributeTypeAndValue[][], start: AttributeTypeAndValue[][]): boolean {
+  return start.length <= name.length && start.every((rdn, i) => rdn.length === name[i].length && rdn.every((item) => name[i].some((attribute) => attribute.isEqual(item))));
+}
+
+/**
+ * Checks whether the issuer and the subject of a certificate are the same name (RFC 5280, 4.1.2.4)
+ * @param cert Certificate
+ * @returns
+ */
+function isSelfIssued(cert: Certificate): boolean {
+  const issuer = getRDNs(cert.issuer);
+  const subject = getRDNs(cert.subject);
+
+  return issuer.length === subject.length && startsWithRDNs(subject, issuer);
+}
+
+/**
  * Returns the OID of an extension that the certificate has more than once, if any
  * @param cert Certificate
  * @returns
@@ -317,7 +370,7 @@ function findUnprocessedNameForm(path: Certificate[]): number | undefined {
   for (let i = path.length - 2; i >= 0; i--) {
     const extensions = path[i].extensions || [];
     // Name constraints do not apply to self-issued intermediate certificates (RFC 5280, 6.1.3)
-    if (constrained.size > 0 && (i === 0 || !path[i].issuer.isEqual(path[i].subject))) {
+    if (constrained.size > 0 && (i === 0 || !isSelfIssued(path[i]))) {
       for (const { extnID, parsedValue } of extensions) {
         if (extnID === id_SubjectAltName && parsedValue instanceof AltName) {
           const name = parsedValue.altNames.find(({ type }) => constrained.has(type));
@@ -1458,8 +1511,8 @@ export class CertificateChainValidationEngine {
      * @returns Boolean result - valid or invalid the "name" against the "constraint"
      */
     function compareDirectoryName(name: RelativeDistinguishedNames, constraint: RelativeDistinguishedNames): boolean {
-      // The constraint must be the start of the name (RFC 5280, 4.2.1.10)
-      return constraint.typesAndValues.every((item, i) => i < name.typesAndValues.length && name.typesAndValues[i].isEqual(item));
+      // The name must start with the RDNs of the constraint (RFC 5280, 4.2.1.10)
+      return startsWithRDNs(getRDNs(name), getRDNs(constraint));
     }
     //#endregion
 
@@ -1548,7 +1601,8 @@ export class CertificateChainValidationEngine {
       let policyMappingInhibitPending = 0;
       let inhibitAnyPolicyPending = 0;
 
-      const permittedSubtrees = [initialPermittedSubtreesSet];
+      // Permitted subtrees of each certificate, grouped by name form
+      const permittedSubtrees = [groupByNameForm(initialPermittedSubtreesSet)].filter((groups) => groups.size > 0);
       let excludedSubtrees = initialExcludedSubtreesSet;
       const requiredNameForms = initialRequiredNameForms;
 
@@ -1944,15 +1998,15 @@ export class CertificateChainValidationEngine {
         //#endregion
 
         // Name constraints do not apply to self-issued intermediate certificates (RFC 5280, 6.1.3)
-        if (i === 0 || !cert.issuer.isEqual(cert.subject)) {
+        if ((permittedSubtrees.length > 0 || excludedSubtrees.length > 0) && (i === 0 || !isSelfIssued(cert))) {
           const names = getConstrainedNames(cert, subjectAltNames);
 
           //#region Checking for "permited sub-trees"
           // Each certificate above narrows the names down, and every name must be permitted
-          for (const subtrees of permittedSubtrees) {
+          for (const groups of permittedSubtrees) {
             for (const name of names) {
-              const sameForm = subtrees.filter(({ base }) => PROCESSED_NAME_FORMS.has(base.type) && base.type === name.type);
-              if (sameForm.length > 0 && !sameForm.some((subtree) => isInSubtree(name, subtree))) {
+              const sameForm = groups.get(name.type);
+              if (sameForm && !sameForm.some((subtree) => isInSubtree(name, subtree))) {
                 policyResult.result = false;
                 policyResult.resultCode = 41;
                 policyResult.resultMessage = 'Failed to meet "permitted sub-trees" name constraint';
@@ -1975,7 +2029,8 @@ export class CertificateChainValidationEngine {
         }
 
         //#region Append "cert_..._subtrees" to "..._subtrees"
-        if (certPermittedSubtrees.length > 0) permittedSubtrees.push(certPermittedSubtrees);
+        const certPermittedGroups = groupByNameForm(certPermittedSubtrees);
+        if (certPermittedGroups.size > 0) permittedSubtrees.push(certPermittedGroups);
         excludedSubtrees = excludedSubtrees.concat(certExcludedSubtrees);
         //#endregion
       }
