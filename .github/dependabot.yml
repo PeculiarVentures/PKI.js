@@ -13,7 +13,6 @@ updates:
       prefix: chore(deps)
       prefix-development: chore(deps-dev)
     groups:
-      # Majors stay separate PRs: they usually need code changes.
       npm-minor-patch:
         applies-to: version-updates
         update-types:
@@ -23,6 +22,11 @@ updates:
         applies-to: security-updates
         patterns:
           - "*"
+    ignore:
+      # Majors are upgraded by hand. Security updates are not affected.
+      - dependency-name: "*"
+        update-types:
+          - version-update:semver-major
 
   - package-ecosystem: github-actions
     directory: /
