@@ -206,14 +206,12 @@ export function createCMSECDSASignature(signatureBuffer: ArrayBuffer): ArrayBuff
  */
 export function createECDSASignatureFromCMS(cmsSignature: asn1js.AsnType, pointSize: number): ArrayBuffer {
   // Check input variables
-  if (
-    !(
-      cmsSignature instanceof asn1js.Sequence &&
-      cmsSignature.valueBlock.value.length === 2 &&
-      cmsSignature.valueBlock.value[0] instanceof asn1js.Integer &&
-      cmsSignature.valueBlock.value[1] instanceof asn1js.Integer
-    )
-  )
+  if (!(
+    cmsSignature instanceof asn1js.Sequence &&
+    cmsSignature.valueBlock.value.length === 2 &&
+    cmsSignature.valueBlock.value[0] instanceof asn1js.Integer &&
+    cmsSignature.valueBlock.value[1] instanceof asn1js.Integer
+  ))
     return EMPTY_BUFFER;
 
   const rValueView = cmsSignature.valueBlock.value[0].convertFromDER().valueBlock.valueHexView;
