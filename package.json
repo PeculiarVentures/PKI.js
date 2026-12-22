@@ -64,7 +64,7 @@
     "@types/node": "^24.19.2",
     "@vitest/coverage-v8": "^5.0.5",
     "asn1js": "^4.0.0",
-    "oxfmt": "^0.74.0",
+    "oxfmt": "^0.83.0",
     "oxlint": "^1.89.0",
     "tsdown": "^0.23.10",
     "typescript": "^6.0.3",
