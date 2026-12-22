@@ -1,0 +1,36 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /website
+    schedule:
+      interval: weekly
+    # Published ranges stay as wide as they are; in-range updates only touch the lockfile.
+    versioning-strategy: increase-if-necessary
+    # chore does not release. Retitle a runtime bump that users need to build(deps): or fix(deps): before the squash merge.
+    commit-message:
+      prefix: chore(deps)
+      prefix-development: chore(deps-dev)
+    groups:
+      # Majors stay separate PRs: they usually need code changes.
+      npm-minor-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+    groups:
+      github-actions:
+        patterns:
+          - "*"
