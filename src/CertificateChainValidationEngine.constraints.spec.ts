@@ -33,7 +33,7 @@ async function createCertificate(subject: string, issuer: string, publicKey: Cry
   certificate.issuer.typesAndValues = name(issuer);
   certificate.subject.typesAndValues = name(subject);
   certificate.notBefore.value = new Date("2025-01-01T00:00:00Z");
-  certificate.notAfter.value = new Date("2027-01-01T00:00:00Z");
+  certificate.notAfter.value = new Date("2040-01-01T00:00:00Z");
   certificate.extensions = [
     new pkijs.Extension({
       extnID: "2.5.29.19",
