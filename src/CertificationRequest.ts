@@ -360,17 +360,16 @@ export class CertificationRequest extends PkiObject implements ICertificationReq
     //#region Create array for output sequence
     const outputArray = [new asn1js.Integer({ value: this.version }), this.subject.toSchema(), this.subjectPublicKeyInfo.toSchema()];
 
-    if (ATTRIBUTES in this) {
-      outputArray.push(
-        new asn1js.Constructed({
-          idBlock: {
-            tagClass: 3, // CONTEXT-SPECIFIC
-            tagNumber: 0, // [0]
-          },
-          value: Array.from(this.attributes || [], (o) => o.toSchema()),
-        }),
-      );
-    }
+    // `attributes [0]` is mandatory in RFC 2986 (it is empty when there are no attributes)
+    outputArray.push(
+      new asn1js.Constructed({
+        idBlock: {
+          tagClass: 3, // CONTEXT-SPECIFIC
+          tagNumber: 0, // [0]
+        },
+        value: Array.from(this.attributes || [], (o) => o.toSchema()),
+      }),
+    );
     //#endregion
 
     return new asn1js.Sequence({
