@@ -68,6 +68,7 @@
     "oxlint": "^1.89.0",
     "tsdown": "^0.23.10",
     "typescript": "^6.0.3",
+    "vite": "^8.4.6",
     "vitest": "^5.0.5"
   },
   "engines": {
