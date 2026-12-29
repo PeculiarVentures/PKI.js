@@ -23,7 +23,7 @@ import { OtherCertificateFormat } from "./OtherCertificateFormat";
 import { AttributeCertificateV1 } from "./AttributeCertificateV1";
 import { AttributeCertificateV2 } from "./AttributeCertificateV2";
 import type * as Schema from "./Schema";
-import { id_ContentType_Data, id_eContentType_TSTInfo, id_PKIX_OCSP_Basic } from "./ObjectIdentifiers";
+import { id_ContentType_Data, id_eContentType_TSTInfo, id_PKIX_OCSP_Basic, id_SubjectKeyIdentifier } from "./ObjectIdentifiers";
 import { AsnError } from "./errors";
 import { PkiObject, type PkiObjectParameters } from "./PkiObject";
 import { EMPTY_BUFFER, EMPTY_STRING } from "./constants";
@@ -611,15 +611,22 @@ export class SignedData extends PkiObject implements ISignedData {
           ? sid.valueBlock.value[0].valueBlock.valueHex // EXPLICIT OCTET STRING
           : sid.valueBlock.valueHex; // IMPLICIT OCTET STRING
 
-        for (const certificate of this.certificates) {
-          if (!(certificate instanceof Certificate)) {
-            continue;
-          }
+        const certificates = this.certificates.filter((certificate) => certificate instanceof Certificate);
+        signerCert =
+          certificates.find((certificate) => {
+            const parsedValue = certificate.extensions?.find((extension) => extension.extnID === id_SubjectKeyIdentifier)?.parsedValue;
 
-          const digest = await crypto.digest({ name: "sha-1" }, certificate.subjectPublicKeyInfo.subjectPublicKey.valueBlock.valueHexView as BufferSource);
-          if (bytes.equal(digest, keyId)) {
-            signerCert = certificate;
-            break;
+            return parsedValue instanceof asn1js.OctetString && bytes.equal(parsedValue.valueBlock.valueHexView, keyId);
+          }) ?? null;
+
+        // No extension matches: compare with the SHA-1 hash of the public key
+        if (!signerCert) {
+          for (const certificate of certificates) {
+            const digest = await crypto.digest({ name: "sha-1" }, certificate.subjectPublicKeyInfo.subjectPublicKey.valueBlock.valueHexView as BufferSource);
+            if (bytes.equal(digest, keyId)) {
+              signerCert = certificate;
+              break;
+            }
           }
         }
       }
